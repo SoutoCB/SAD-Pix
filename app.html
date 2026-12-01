@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f1a17">
+  <title>Restaurante do Leão — Recebimentos</title>
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="lateral">
+      <div class="marca"><span class="marca-logo" aria-hidden="true"></span><span class="marca-nome"><strong>Restaurante do Leão</strong><small>Recebimentos</small></span></div>
+      <nav id="menu" aria-label="Principal">
+        <a href="#painel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Painel</span></a>
+        <a href="#pagamento"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="longo">Registrar pagamento</span><span class="curto">Registrar</span></a>
+        <a href="#previsao"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="longo">Previsão semanal</span><span class="curto">Previsão</span></a>
+        <a href="#sumidos"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="longo">Clientes sumidos</span><span class="curto">Sumidos</span></a>
+        <a href="#esperados"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="longo">Pagamentos esperados</span><span class="curto">Esperados</span></a>
+      </nav>
+      <div class="usuario" id="usuario"></div>
+      <button id="sair" class="secundario">Sair</button>
+    </aside>
+    <div class="principal">
+      <header class="pagina"><h1 id="titulo"></h1><p id="subtitulo"></p></header>
+      <main id="conteudo"></main>
+    </div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

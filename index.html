@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Restaurante do Leão — Entrar</title>
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Zilla+Slab:wght@600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="centro">
+  <form id="login" class="cartao entrada">
+    <div class="logo-completo" role="img" aria-label="Restaurante do Leão"></div>
+    <h1>Entrar</h1>
+    <p class="suave">Acompanhe o que entra por Pix e quais clientes pedem atenção.</p>
+    <label>E-mail <input type="email" name="email" required autocomplete="username"></label>
+    <label>Senha <input type="password" name="senha" required autocomplete="current-password"></label>
+    <button type="submit">Entrar</button>
+    <p id="erro" class="erro" hidden></p>
+  </form>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>
