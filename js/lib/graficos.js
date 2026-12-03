@@ -279,3 +279,45 @@ export function listaBarras(dados) {
       el("div", { class: "trilho" }, el("div", { style: `width:${((100 * d.valor) / max).toFixed(1)}%;--k:${i}` })),
       el("span", { class: "v" }, d.texto))));
 }
+
+// Barras que partem do centro: valores positivos para a direita, negativos para a esquerda.
+// dados: [{ rotulo, valor, texto, dica }]
+export function barrasDivergentes(dados) {
+  const max = Math.max(...dados.map((d) => Math.abs(d.valor)), 1);
+  return el("div", { class: "dv" }, dados.map((d, i) => {
+    const pct = (50 * Math.abs(d.valor)) / max;
+    const lado = d.valor >= 0 ? "pos" : "neg";
+    return el("div", { class: "dv-linha", title: d.dica || "" },
+      el("span", { class: "nome" }, d.rotulo),
+      el("div", { class: "dv-trilho" }, el("div", { class: `dv-barra ${lado}`, style: `width:${pct.toFixed(1)}%;--k:${i}` })),
+      el("span", { class: "v" }, d.texto));
+  }));
+}
+
+// ---------- Pareto: barras por cliente (cor = classe ABC) e linha do acumulado ----------
+// dados: [{ rotulo, valor, acum (0..1), classe: "A"|"B"|"C", dica }]
+export function pareto(container, { dados, altura = 300, titulo = "Curva ABC" }) {
+  desenhaEm(container, (W, anima) => {
+    const m = { e: 44, d: 40, t: 16, b: 14 };
+    const iw = W - m.e - m.d, ih = altura - m.t - m.b;
+    const ticks = ticksBonitos(Math.max(...dados.map((d) => d.valor), 1));
+    const topo = ticks[ticks.length - 1];
+    const y = (v) => m.t + ih - (v / topo) * ih, yp = (f) => m.t + ih - f * ih;
+    const banda = iw / dados.length, bw = Math.max(Math.min(banda * 0.7, 22), 2);
+    const svg = s("svg", { width: W, height: altura, viewBox: `0 0 ${W} ${altura}`, role: "img", "aria-label": titulo, class: anima ? "anima" : "" });
+    eixoY(svg, ticks, y, m, W);
+    [0, 0.5, 0.8, 1].forEach((f) => svg.append(s("text", { x: W - m.d + 6, y: yp(f) + 4, class: "eixo", style: "text-anchor:start" }, Math.round(f * 100) + "%")));
+    [0.8, 0.95].forEach((f) => svg.append(s("line", { x1: m.e, x2: W - m.d, y1: yp(f), y2: yp(f), class: "ref-linha" })));
+    const pts = [];
+    dados.forEach((d, i) => {
+      const x0 = m.e + i * banda, x = x0 + (banda - bw) / 2;
+      if (d.valor > 0) svg.append(s("path", { d: caminhoBarra(x, y(d.valor), bw, m.t + ih), class: "barra cls-" + d.classe, style: `--k:${Math.min(i, 30)}` }));
+      pts.push([x0 + banda / 2, yp(d.acum)]);
+      const alvo = s("rect", { x: x0, y: m.t, width: banda, height: ih, class: "hit", tabindex: 0, "aria-label": d.dica });
+      ligaDica(alvo, d.dica);
+      svg.append(alvo);
+    });
+    svg.append(s("path", { d: pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), class: "linha acum", "pointer-events": "none" }));
+    return svg;
+  });
+}

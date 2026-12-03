@@ -1,5 +1,5 @@
 import { carregaPagamentos, carregaJulgamentos, ultimaData } from "../lib/dados.js";
-import { serieDiaria, preve } from "../lib/holtwinters.js";
+import { serieDiaria, preve, alertaSemana } from "../lib/holtwinters.js";
 import { perfilClientes, ehSumido, esperadosNaSemana, diaNum, isoDeDia } from "../lib/clientes.js";
 import { montaMatriz, calculaPesos, pontua } from "../lib/ahp.js";
 import { mesesDisponiveis, resumoMes, totaisMensais, topClientes, mediaPorDiaSemana, blocosSemanais,
@@ -44,6 +44,22 @@ function bloco(classe, titulo, sub, ...filhos) {
   return el("section", { class: "bloco " + classe }, el("h2", {}, titulo), sub ? el("p", { class: "sub" }, sub) : null, ...filhos);
 }
 
+// Faixa no topo do painel quando a semana foge do que o modelo previu.
+function bannerAlerta(a) {
+  const queda = a.nivel.startsWith("queda");
+  const quanto = virgula(Math.abs(a.desvio) * 100, 0) + "%";
+  const periodo = a.tipo === "parcial" ? `Nesta semana (${curto(a.ini)} a ${curto(a.fim)})` : `Na semana de ${curto(a.ini)} a ${curto(a.fim)}`;
+  const titulo = queda
+    ? `${periodo}, entrou ${quanto} menos do que o esperado`
+    : `${periodo}, entrou ${quanto} mais do que o esperado`;
+  const detalhe = `Entraram ${reais(a.totalReal)}; o modelo previa ${reais(a.totalPrev)}${a.tipo === "parcial" ? " para os mesmos dias" : ""}. ` +
+    `Uma variação até ${virgula(a.faixa * 100, 0)}% é normal; esta passou disso.`;
+  return el("a", { class: `alerta-semana ${queda ? (a.nivel === "queda-forte" ? "forte" : "queda") : "alta"}`, href: "#previsao" },
+    el("span", { class: "alerta-icone" }, icone(queda ? "alerta" : "tendencia")),
+    el("span", { class: "alerta-texto" }, el("strong", {}, titulo), el("span", {}, detalhe)),
+    el("span", { class: "alerta-ver" }, "Ver previsão"));
+}
+
 export async function render(raiz) {
   const pagamentos = await carregaPagamentos();
   if (!pagamentos.length) {
@@ -59,6 +75,9 @@ export async function render(raiz) {
   const porDia = mediaPorDiaSemana(datas, valores);
   const mensais = totaisMensais(pagamentos);
   const media7 = valores.map((_, i) => soma(valores.slice(Math.max(0, i - 6), i + 1)) / Math.min(i + 1, 7));
+
+  const alerta = alertaSemana(datas, valores);
+  const faixaAlerta = alerta && alerta.nivel !== "normal" ? bannerAlerta(alerta) : null;
 
   const seletor = el("select", { id: "mes" }, [...meses].reverse().map((m) => el("option", { value: m }, nomeMesAno(m))));
   const corpo = el("div");
@@ -206,6 +225,6 @@ export async function render(raiz) {
   };
 
   seletor.addEventListener("change", desenha);
-  raiz.append(el("div", { class: "filtro" }, el("label", {}, "Mês", seletor), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)}`)), corpo);
+  raiz.append(faixaAlerta, el("div", { class: "filtro" }, el("label", {}, "Mês", seletor), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)}`)), corpo);
   desenha();
 }

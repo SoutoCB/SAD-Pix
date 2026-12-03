@@ -17,5 +17,5 @@ export function tabela(cabecalho, linhas) {
   return el("div", { class: "rolagem" }, el("table", { class: "empilha" },
     el("thead", {}, el("tr", {}, cabecalho.map((c) => el("th", { class: classe(c) }, c.t)))),
     el("tbody", {}, linhas.map((l) =>
-      el("tr", {}, l.map((t, i) => el("td", { class: classe(cabecalho[i]), "data-r": cabecalho[i].t }, String(t))))))));
+      el("tr", {}, l.map((t, i) => el("td", { class: classe(cabecalho[i]), "data-r": cabecalho[i].t }, t instanceof Node ? t : String(t))))))));
 }

@@ -11,9 +11,9 @@ Aplicação web (HTML + JavaScript, sem etapa de build) com Supabase (Postgres +
 - `js/config.js`: URL e chave anon do Supabase.
 
 ## Como colocar no ar
-1. No Supabase, rode `supabase_schema_web.sql` e depois `carga_inicial.sql` (este arquivo tem nomes e pagamentos reais, por isso fica fora do projeto e do GitHub; o `.gitignore` já o bloqueia).
+1. No Supabase, rode `supabase_schema_web.sql` e depois alimente com dados.
 2. Authentication > Providers > Email: desligue "Allow new users to sign up".
-3. Authentication > Users: crie manualmente a conta do dono e a do professor.
+3. Authentication > Users: crie manualmente a conta do dono.
 4. Preencha `js/config.js` com a URL e a chave anon.
 5. Teste local: `python3 -m http.server 8000` e abra http://localhost:8000.
 6. Publicação: suba a pasta no GitHub e importe na Vercel (projeto estático, sem build).

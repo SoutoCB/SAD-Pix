@@ -66,6 +66,7 @@ export async function render(raiz) {
              ? "O modelo erra menos que a média simples, com ganho modesto."
              : "Neste teste o modelo não superou a média simples.")]
         : el("p", { class: "suave" }, "Dados insuficientes para o teste (mínimo de 8 semanas)."),
+      el("p", { class: "nota" }, el("a", { href: "#metodo" }, "Entenda como o modelo funciona e veja o teste semana a semana")),
       el("p", { class: "suave" }, `Pagamentos acima de ${reais(LIMITE_ATIPICO)} (${atipicos} na base) ficam fora da série, ` +
         `por serem atípicos.`)));
 }

@@ -71,6 +71,7 @@ export async function render(raiz) {
       el("p", { class: "suave" }, "Compare os critérios dois a dois (escala de Saaty, de 1/9 a 9). Acima de 1: o critério da esquerda importa mais; abaixo de 1: o da direita. Pesos e ranking se atualizam na hora."),
       el("div", { class: "grade" }, selects),
       pesosBox,
+      el("p", {}, el("a", { href: "#metodo-ahp" }, "Entenda como os pesos e a nota são calculados")),
       el("button", { type: "button", onclick: salva }, "Salvar julgamentos"), " ", aviso),
     el("section", { class: "cartao" }, el("h2", {}, "Quem contatar primeiro"), resultado));
   calcula();

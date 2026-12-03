@@ -20,3 +20,10 @@ export async function buscaTudo(consulta) {
     if (data.length < passo) return linhas;
   }
 }
+
+// Quem está marcado como "leitor" (ex.: conta da professora) só consulta; o resto pode editar.
+// A regra de verdade está no banco (supabase_permissoes.sql); aqui só escondemos os botões.
+export async function podeEditar() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user?.app_metadata?.papel !== "leitor";
+}

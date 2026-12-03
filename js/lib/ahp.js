@@ -56,22 +56,20 @@ export function calculaPesos(A) {
 }
 
 // Nota de cada cliente: soma dos pesos x participação do cliente em cada critério.
+// "partes" guarda quanto cada critério contribuiu para a nota (mesma ordem de CRITERIOS).
 export function pontua(perfis, pesos) {
   const soma = (f) => perfis.reduce((s, p) => s + f(p), 0) || 1;
-  const tot = {
-    valor_total: soma((p) => p.valorTotal),
-    frequencia: soma((p) => p.diasPagos),
-    ticket_medio: soma((p) => p.ticketMedio),
-    dias_sem_pagar: soma((p) => 1 / p.diasSemPagar),
-  };
-  const w = Object.fromEntries(CRITERIOS.map((c, i) => [c.id, pesos[i]]));
+  const tot = [
+    soma((p) => p.valorTotal),
+    soma((p) => p.diasPagos),
+    soma((p) => p.ticketMedio),
+    soma((p) => 1 / p.diasSemPagar),
+  ];
   return perfis
-    .map((p) => ({
-      ...p,
-      nota: w.valor_total * p.valorTotal / tot.valor_total +
-            w.frequencia * p.diasPagos / tot.frequencia +
-            w.ticket_medio * p.ticketMedio / tot.ticket_medio +
-            w.dias_sem_pagar * (1 / p.diasSemPagar) / tot.dias_sem_pagar,
-    }))
+    .map((p) => {
+      const part = [p.valorTotal / tot[0], p.diasPagos / tot[1], p.ticketMedio / tot[2], (1 / p.diasSemPagar) / tot[3]];
+      const partes = part.map((x, i) => x * pesos[i]);
+      return { ...p, participacao: part, partes, nota: partes.reduce((a, b) => a + b, 0) };
+    })
     .sort((a, b) => b.nota - a.nota);
 }

@@ -17,3 +17,10 @@ export async function carregaJulgamentos() {
   (data || []).forEach((j) => { julg[`${j.criterio_a}|${j.criterio_b}`] = escalaMaisProxima(Number(j.valor)); });
   return julg;
 }
+
+// Cadastro de clientes (com id e telefone), para telas que editam.
+export async function carregaClientes() {
+  const { data, error } = await supabase.from("cliente").select("id, nome, telefone, ativo").order("nome");
+  if (error) throw error;
+  return data;
+}
