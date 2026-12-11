@@ -10,6 +10,10 @@ const telas = {
   cliente:   { carrega: () => import("./views/cliente.js"),   titulo: "Ficha do cliente", sub: "", pai: "clientes" },
   sumidos:   { carrega: () => import("./views/sumidos.js"),   titulo: "Clientes sumidos", sub: "Quem contatar primeiro, ordenado pelo método AHP.", info: "#metodo-ahp" },
   "metodo-ahp": { carrega: () => import("./views/metodo-ahp.js"), titulo: "Como funciona o ranking AHP", sub: "Como os critérios viram pesos e os pesos viram a ordem de contato.", pai: "sumidos" },
+  lucro:     { carrega: () => import("./views/lucro.js"),     titulo: "Calculadora de lucro", sub: "Receita de todas as fontes menos os custos, mês a mês." },
+  dados:     { carrega: () => import("./views/dados.js"),     titulo: "Dados: duplicados e backup", sub: "Junte nomes repetidos e guarde uma cópia dos dados." },
+  sobre:     { carrega: () => import("./views/sobre.js"),     titulo: "Como usar a ferramenta", sub: "Apresentação, o que cada tela responde e uma rotina de uso." },
+  equipe:    { carrega: () => import("./views/equipe.js"),    titulo: "Equipe de desenvolvimento", sub: "Quem construiu a ferramenta e como falar com a equipe." },
   esperados: { carrega: () => import("./views/esperados.js"), titulo: "Pagamentos esperados", sub: "Clientes que costumam pagar nos próximos dias." },
 };
 const conteudo = document.getElementById("conteudo");
@@ -21,7 +25,7 @@ async function mostra() {
   const nome = rota in telas ? rota : "painel";
   let param = "";
   try { param = decodeURIComponent(resto.join("/")); } catch { param = resto.join("/"); }
-  document.querySelectorAll("#menu a").forEach((a) =>
+  document.querySelectorAll("#menu a, .apoio a, .rodape a").forEach((a) =>
     a.classList.toggle("ativo", a.getAttribute("href") === "#" + (telas[nome].pai ?? nome)));
   const info = document.getElementById("info");
   info.hidden = !telas[nome].info;

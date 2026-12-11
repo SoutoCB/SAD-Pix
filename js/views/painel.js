@@ -31,17 +31,44 @@ function variacao(d, comparado) {
 }
 
 // anima: { alvo, formata } faz o número contar até o valor.
-function kpi({ rotulo, icon, tom, valor, anima, delta, nota, alerta, link }) {
+function kpi({ rotulo, icon, tom, valor, anima, delta, nota, alerta, link, etiqueta, larga }) {
   const num = el("span", { class: "val" }, valor);
   if (anima) contaAte(num, anima.alvo, anima.formata);
-  return el("div", { class: "kpi " + (tom || "") + (alerta ? " atencao" : "") },
+  return el("div", { class: "kpi " + (tom || "") + (alerta ? " atencao" : "") + (etiqueta?.tipo === "fixo" ? " fixo" : "") + (larga ? " larga" : "") },
     el("div", { class: "topo" }, el("span", { class: "icone" }, icone(icon)), el("span", { class: "rot" }, rotulo)),
+    etiqueta ? el("span", { class: "etiqueta " + etiqueta.tipo, title: etiqueta.dica }, etiqueta.texto) : null,
     num, delta, nota ? el("span", { class: "nota" }, nota) : null,
     link ? el("a", { href: link.href }, link.texto) : null);
 }
 
 function bloco(classe, titulo, sub, ...filhos) {
   return el("section", { class: "bloco " + classe }, el("h2", {}, titulo), sub ? el("p", { class: "sub" }, sub) : null, ...filhos);
+}
+
+// Bloco com controles no canto: título à esquerda, janela de tempo à direita.
+function blocoJanela(classe, titulo, sub, controles, ...filhos) {
+  return el("section", { class: "bloco " + classe },
+    el("div", { class: "bloco-topo" }, el("div", {}, el("h2", {}, titulo), sub ? el("p", { class: "sub" }, sub) : null), controles.caixa),
+    ...filhos);
+}
+
+// Controle de janela de tempo: quanto mostrar (select) e botões para andar para trás e para frente.
+// "estado" guarda { tam, desloc } e persiste quando o usuário troca o mês do painel.
+function controleJanela({ opcoes, estado, aoMudar }) {
+  const sel = el("select", { "aria-label": "Quanto mostrar", class: "nao-imprime" }, opcoes.map(([t, v]) => el("option", { value: String(v) }, t)));
+  sel.value = String(estado.tam);
+  const volta = el("button", { type: "button", class: "secundario peq nao-imprime", title: "Ver período anterior", "aria-label": "Ver período anterior" }, "‹");
+  const frente = el("button", { type: "button", class: "secundario peq nao-imprime", title: "Ver período mais recente", "aria-label": "Ver período mais recente" }, "›");
+  const rotulo = el("span", { class: "janela-rotulo", role: "status" });
+  const caixa = el("div", { class: "janela" }, sel, volta, frente, rotulo);
+  sel.addEventListener("change", () => { estado.tam = +sel.value; estado.desloc = 0; aoMudar(); });
+  volta.addEventListener("click", () => { estado.desloc += estado.passo; aoMudar(); });
+  frente.addEventListener("click", () => { estado.desloc -= estado.passo; aoMudar(); });
+  // o bloco chama atualiza() a cada desenho, já com os limites calculados
+  return { caixa, atualiza: ({ texto, maxDesloc }) => {
+    estado.desloc = Math.min(Math.max(estado.desloc, 0), maxDesloc);
+    volta.disabled = estado.desloc >= maxDesloc; frente.disabled = estado.desloc <= 0; rotulo.textContent = texto;
+  } };
 }
 
 // Faixa no topo do painel quando a semana foge do que o modelo previu.
@@ -71,7 +98,9 @@ export async function render(raiz) {
   const { datas, valores } = serieDiaria(pagamentos);
   const previsao = valores.length >= 28 ? preve(valores, 7) : null;
   const pesos = calculaPesos(montaMatriz(await carregaJulgamentos())).pesos;
-  const semanas = blocosSemanais(datas, valores, 12);
+  const todasSemanas = blocosSemanais(datas, valores, Infinity);
+  const estSem = { tam: 12, desloc: 0, passo: 4 };   // semanas mostradas; semanas voltadas no tempo
+  const estCal = { tam: 6, desloc: 0, passo: 1 };    // meses mostrados; meses voltados no tempo
   const porDia = mediaPorDiaSemana(datas, valores);
   const mensais = totaisMensais(pagamentos);
   const media7 = valores.map((_, i) => soma(valores.slice(Math.max(0, i - 6), i + 1)) / Math.min(i + 1, 7));
@@ -80,7 +109,14 @@ export async function render(raiz) {
   const faixaAlerta = alerta && alerta.nivel !== "normal" ? bannerAlerta(alerta) : null;
 
   const seletor = el("select", { id: "mes" }, [...meses].reverse().map((m) => el("option", { value: m }, nomeMesAno(m))));
-  const corpo = el("div");
+  const boxMes = el("div"), boxAgora = el("div"), boxGrade = el("div");
+  const tituloMes = el("span", { class: "so-impressao" });
+  const legendaAgora = el("span", { class: "grupo-legenda" });
+  // O seletor de mês mora no cabeçalho do grupo que ele controla.
+  const cabMes = el("div", { class: "grupo-cab mes" },
+    el("h2", {}, "Resultado de", el("label", { class: "nao-imprime" }, el("span", { class: "so-leitor" }, "mês"), seletor), tituloMes),
+    el("span", { class: "grupo-legenda" }, el("i", { class: "ponto mes" }), "Os números deste grupo seguem o mês escolhido"));
+  const cabAgora = el("div", { class: "grupo-cab agora" }, el("h2", {}, "Acompanhamento"), legendaAgora);
 
   const desenha = () => {
     const mes = seletor.value, r = resumoMes(pagamentos, mes, ultima);
@@ -98,19 +134,27 @@ export async function render(raiz) {
     contaAte(hero.querySelector(".val"), r.total, reais, 1300);
     miniBarras(hero.querySelector(".mini"), r.diario);
 
-    const kpis = el("div", { class: "kpis" }, hero,
+    const kpisMes = el("div", { class: "kpis mes" }, hero,
       kpi({ rotulo: "Pagamentos", icon: "recibo", tom: "t-azul", valor: String(r.n), anima: { alvo: r.n, formata: inteiro }, delta: variacao(r.delta?.n, comp) }),
       kpi({ rotulo: "Valor médio", icon: "moeda", tom: "t-aqua", valor: reais(r.ticket), anima: { alvo: r.ticket, formata: reais }, delta: variacao(r.delta?.ticket, comp) }),
       kpi({ rotulo: "Clientes que pagaram", icon: "pessoas", tom: "t-violeta", valor: String(r.ativos), anima: { alvo: r.ativos, formata: inteiro }, delta: variacao(r.delta?.ativos, comp) }),
       kpi({ rotulo: "Clientes novos", icon: "novo", tom: "t-laranja", valor: r.novos == null ? "—" : String(r.novos),
             anima: r.novos == null ? null : { alvo: r.novos, formata: inteiro }, nota: r.novos == null ? "Primeiro mês da base" : "Primeiro pagamento no mês" }),
-      kpi({ rotulo: "Clientes recorrentes", icon: "repetir", tom: "t-aqua", valor: String(r.recorrentes), anima: { alvo: r.recorrentes, formata: inteiro }, nota: "Pagaram em 2 dias ou mais" }),
+      kpi({ rotulo: "Clientes recorrentes", icon: "repetir", tom: "t-aqua", valor: String(r.recorrentes), anima: { alvo: r.recorrentes, formata: inteiro }, nota: "Pagaram em 2 dias ou mais", larga: true }));
+
+    // Acompanhamento: sumidos e esperados são calculados na data final do mês escolhido (seguem o mês);
+    // a previsão sempre parte do último dado da base (não muda).
+    const emRef = `em ${dataBR(r.ref)}`;
+    legendaAgora.replaceChildren(el("span", { class: "item" }, el("i", { class: "ponto mes" }), "segue o mês escolhido"), el("span", { class: "item" }, el("i", { class: "ponto fixo" }), "sempre a partir do último dado"));
+    const kpisAgora = el("div", { class: "kpis agora" },
       kpi({ rotulo: "Clientes sumidos", icon: "alerta", tom: "t-alerta", valor: String(sumidos.length), anima: { alvo: sumidos.length, formata: inteiro }, alerta: sumidos.length > 0,
-            nota: "Passaram do tempo normal sem pagar", link: { href: "#sumidos", texto: "Ver ranking" } }),
-      kpi({ rotulo: "Previsão da próxima semana", icon: "tendencia", tom: "t-azul", valor: previsao ? reais(soma(previsao)) : "—",
-            anima: previsao ? { alvo: soma(previsao), formata: reais } : null, nota: `7 dias após ${dataBR(ultima)}`, link: { href: "#previsao", texto: "Ver detalhes" } }),
+            nota: "Passaram do tempo normal sem pagar", link: { href: "#sumidos", texto: "Ver ranking" }, etiqueta: { tipo: "mes", texto: emRef, dica: "Calculado na data final do mês escolhido" } }),
       kpi({ rotulo: "Pagamentos esperados", icon: "agenda", tom: "t-violeta", valor: String(esperados.length), anima: { alvo: esperados.length, formata: inteiro },
-            nota: "Devem pagar nos próximos 7 dias", link: { href: "#esperados", texto: "Ver lista" } }));
+            nota: "Devem pagar nos 7 dias seguintes", link: { href: "#esperados", texto: "Ver lista" }, etiqueta: { tipo: "mes", texto: emRef, dica: "Calculado na data final do mês escolhido" } }),
+      kpi({ rotulo: "Previsão da próxima semana", icon: "tendencia", tom: "t-azul", valor: previsao ? reais(soma(previsao)) : "—",
+            anima: previsao ? { alvo: soma(previsao), formata: reais } : null, nota: `7 dias após ${dataBR(ultima)}`, link: { href: "#previsao", texto: "Ver detalhes" },
+            etiqueta: { tipo: "fixo", texto: "Sempre atual", dica: "Não muda com o mês: parte do último dado registrado" } }));
+    tituloMes.textContent = nomeMesAno(mes);
 
     // ----- recebido por dia, com média móvel e previsão -----
     const N = Math.min(70, valores.length), ini = valores.length - N, F = previsao ? 7 : 0;
@@ -161,22 +205,49 @@ export async function render(raiz) {
     const bAcum = bloco("b-acumulado", "Ritmo do mês", "Total acumulado dia a dia, contra o mês anterior.",
       legenda([{ nome: nomeMes(mes), classe: "s1" }, ...(antes ? [{ nome: nomeMes(r.anterior.mes), classe: "s2" }] : [])]), gAcum);
 
-    // ----- calendário de calor -----
-    const gCal = el("div", { class: "grafico" });
-    calendario(gCal, { dias: datas.map((d, i) => ({ data: d, valor: valores[i] })), formatoValor: reais });
-    const bCal = bloco("b-calendario", "Calendário de recebimentos", "Cada quadrado é um dia; quanto mais escuro, mais entrou. Cada coluna é uma semana.", gCal);
+    // ----- calendário de calor (janela em meses, com navegação para o passado) -----
+    const holderCal = el("div");
+    const ctrlCal = controleJanela({ opcoes: [["2 meses", 2], ["3 meses", 3], ["6 meses", 6], ["12 meses", 12], ["Tudo", 0]], estado: estCal, aoMudar: () => desenhaCal() });
+    const desenhaCal = () => {
+      const tam = estCal.tam || meses.length;
+      estCal.passo = Math.max(1, Math.floor(tam / 2));
+      const maxDesloc = Math.max(0, meses.length - tam);
+      estCal.desloc = Math.min(Math.max(estCal.desloc, 0), maxDesloc);
+      const fimIdx = meses.length - 1 - estCal.desloc, iniIdx = Math.max(0, fimIdx - tam + 1);
+      const de = meses[iniIdx] + "-01", ate = meses[fimIdx] + "-31";
+      const idx = datas.map((d, i) => i).filter((i) => datas[i] >= de && datas[i] <= ate);
+      ctrlCal.atualiza({ texto: `${abrev(meses[iniIdx])}/${meses[iniIdx].slice(0, 4)} a ${abrev(meses[fimIdx])}/${meses[fimIdx].slice(0, 4)}`, maxDesloc });
+      const gCal = el("div", { class: "grafico" });
+      holderCal.replaceChildren(gCal);
+      calendario(gCal, { dias: idx.map((i) => ({ data: datas[i], valor: valores[i] })), formatoValor: reais });
+    };
+    const bCal = blocoJanela("b-calendario", "Calendário de recebimentos", "Cada quadrado é um dia; quanto mais escuro, mais entrou. Cada coluna é uma semana.", ctrlCal, holderCal);
+    desenhaCal();
 
-    // ----- semana a semana + previsão -----
-    const dadosSem = semanas.map((b) => ({ rotulo: curto(b.ini), valor: b.total, dica: `${dataBR(b.ini)} a ${dataBR(b.fim)}\n${reais(b.total)}` }));
-    if (previsao) {
-      const ini1 = isoDeDia(diaNum(ultima) + 1), fim1 = isoDeDia(diaNum(ultima) + 7);
-      dadosSem.push({ rotulo: curto(ini1), valor: soma(previsao), tipo: "previsto", rotuloValor: reais(soma(previsao)), dica: `Previsão: ${dataBR(ini1)} a ${dataBR(fim1)}\n${reais(soma(previsao))}` });
-    }
-    const gSem = el("div", { class: "grafico" });
-    barras(gSem, { altura: 280, dados: dadosSem, titulo: "Total recebido por semana, com previsão da próxima" });
-    const ult4 = semanas.slice(-4);
-    const bSem = bloco("b-semanal", "Semana a semana", "Total de cada período de 7 dias. A barra listrada é a previsão.", gSem,
-      previsao && ult4.length ? el("p", { class: "nota" }, `Previsão de ${reais(soma(previsao))}; média das últimas ${ult4.length} semanas: ${reais(soma(ult4.map((b) => b.total)) / ult4.length)}.`) : null);
+    // ----- semana a semana (janela em semanas, com navegação para o passado) + previsão -----
+    const holderSem = el("div");
+    const ctrlSem = controleJanela({ opcoes: [["8 semanas", 8], ["12 semanas", 12], ["26 semanas", 26], ["Todas", 0]], estado: estSem, aoMudar: () => desenhaSem() });
+    const desenhaSem = () => {
+      const tam = estSem.tam || todasSemanas.length;
+      estSem.passo = Math.max(1, Math.floor(tam / 2));
+      const maxDesloc = Math.max(0, todasSemanas.length - tam);
+      estSem.desloc = Math.min(Math.max(estSem.desloc, 0), maxDesloc);
+      const fimIdx = todasSemanas.length - estSem.desloc;
+      const fatia = todasSemanas.slice(Math.max(0, fimIdx - tam), fimIdx);
+      const comPrevisao = previsao && estSem.desloc === 0;
+      ctrlSem.atualiza({ texto: `${dataBR(fatia[0].ini)} a ${dataBR(fatia[fatia.length - 1].fim)}`, maxDesloc });
+      const dadosSem = fatia.map((b) => ({ rotulo: curto(b.ini), valor: b.total, dica: `${dataBR(b.ini)} a ${dataBR(b.fim)}\n${reais(b.total)}` }));
+      if (comPrevisao) {
+        const ini1 = isoDeDia(diaNum(ultima) + 1), fim1 = isoDeDia(diaNum(ultima) + 7);
+        dadosSem.push({ rotulo: curto(ini1), valor: soma(previsao), tipo: "previsto", rotuloValor: reais(soma(previsao)), dica: `Previsão: ${dataBR(ini1)} a ${dataBR(fim1)}\n${reais(soma(previsao))}` });
+      }
+      const gSem = el("div", { class: "grafico" });
+      barras(gSem, { altura: 280, dados: dadosSem, titulo: "Total recebido por semana" + (comPrevisao ? ", com previsão da próxima" : "") });
+      const ult4 = fatia.slice(-4);
+      holderSem.replaceChildren(gSem, comPrevisao && ult4.length ? el("p", { class: "nota" }, `Previsão de ${reais(soma(previsao))}; média das últimas ${ult4.length} semanas: ${reais(soma(ult4.map((b) => b.total)) / ult4.length)}.`) : null);
+    };
+    const bSem = blocoJanela("b-semanal", "Semana a semana", "Total de cada período de 7 dias. A barra listrada é a previsão, que só aparece na janela mais recente.", ctrlSem, holderSem);
+    desenhaSem();
 
     // ----- rosca: de onde vem o valor -----
     const comp2 = composicaoMes(pagamentos, mes, r.dLim);
@@ -220,11 +291,31 @@ export async function render(raiz) {
     const bTop = bloco("b-top", `Maiores clientes de ${nomeMes(mes)}`, "Total pago no mês.", lb);
 
     const grade = el("div", { class: "painel-grade" }, bDiario, bContatar, bAcum, bCal, bSem, bRosca, bFaixas, bDia, bMes, bTop);
-    corpo.replaceChildren(kpis, grade);
-    revela(corpo);
+    boxMes.replaceChildren(kpisMes); boxAgora.replaceChildren(kpisAgora); boxGrade.replaceChildren(grade);
+    revela(boxMes); revela(boxAgora); revela(boxGrade);
   };
 
   seletor.addEventListener("change", desenha);
-  raiz.append(faixaAlerta, el("div", { class: "filtro" }, el("label", {}, "Mês", seletor), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)}`)), corpo);
+  // PDF: usa a impressão do navegador ("Salvar como PDF"); o CSS de impressão monta a página.
+  const imprime = async () => {
+    const titulo = document.title;
+    document.title = `Painel ${nomeMesAno(seletor.value)} - Restaurante do Leão`;
+    document.body.classList.add("modo-pdf");
+    window.addEventListener("afterprint", () => { document.body.classList.remove("modo-pdf"); document.title = titulo; }, { once: true });
+    await new Promise((ok) => setTimeout(ok, 700));   // dá tempo de os gráficos se redesenharem na largura do PDF
+    window.print();
+  };
+  const cabecaPdf = el("div", { class: "so-impressao cabeca-pdf" },
+    el("strong", {}, "Restaurante do Leão · Painel de recebimentos"),
+    el("span", { id: "pdf-info" }));
+  const atualizaCabeca = () => { cabecaPdf.querySelector("#pdf-info").textContent = `${nomeMesAno(seletor.value)} · dados até ${dataBR(ultima)} · gerado em ${dataBR(new Date().toISOString().slice(0, 10))}`; };
+  seletor.addEventListener("change", atualizaCabeca); atualizaCabeca();
+  raiz.append(cabecaPdf, ...(faixaAlerta ? [faixaAlerta] : []),
+    el("div", { class: "filtro" }, el("span", { class: "suave" }, `Dados até ${dataBR(ultima)}`),
+      el("button", { type: "button", class: "secundario peq nao-imprime pdf-btn", onclick: imprime }, "Exportar PDF")),
+    el("div", { class: "grupos" },
+      el("section", { class: "grupo mes" }, cabMes, boxMes),
+      el("section", { class: "grupo agora" }, cabAgora, boxAgora)),
+    boxGrade);
   desenha();
 }

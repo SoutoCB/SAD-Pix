@@ -72,7 +72,7 @@ export async function render(raiz) {
   periodo.addEventListener("change", () => { mostraTodos = false; desenha(); });
   busca.addEventListener("input", desenha);
   raiz.append(
-    el("div", { class: "filtro" }, el("label", {}, "Período", periodo), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)} · classes: A até ${LIMITES.A * 100}%, B até ${LIMITES.B * 100}%, C o restante`)),
+    el("div", { class: "filtro" }, el("label", {}, "Período", periodo), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)} · classes: A até ${LIMITES.A * 100}%, B até ${LIMITES.B * 100}%, C o restante · `), el("a", { href: "#dados" }, "Revisar nomes duplicados")),
     corpo);
   desenha();
 }

@@ -10,7 +10,6 @@ node_modules/
 carga_inicial.sql
 *.csv
 Docs/
-supabase_permissoes.sql
 
 # Logs
 *.log

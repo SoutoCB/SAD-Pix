@@ -2,6 +2,7 @@
 import { supabase } from "../supabase.js";
 import { reais, dataBR } from "./formato.js";
 import { el } from "./dom.js";
+import { baixaPlanilha, baixaCsv } from "./exporta.js";
 
 const POR_PAGINA = 20;
 
@@ -19,6 +20,10 @@ export function historico({ clientes, clienteId = null, podeEditar, aoMudar }) {
     clienteId ? null : el("label", {}, "Cliente", selCliente),
     el("label", {}, "De", de), el("label", {}, "Até", ate),
     el("button", { type: "button", class: "secundario", onclick: () => { selCliente.value = ""; de.value = ""; ate.value = ""; recarrega(); } }, "Limpar"));
+  const exporta = el("div", { class: "hist-exporta" },
+    el("span", { class: "suave" }, "Exportar o que está filtrado acima (sem datas, exporta tudo):"),
+    el("button", { type: "button", class: "secundario peq", onclick: () => exportar(baixaPlanilha) }, "Planilha Excel (.xlsx)"),
+    el("button", { type: "button", class: "secundario peq", onclick: () => exportar(baixaCsv) }, "CSV"));
   [selCliente, de, ate].forEach((c) => c.addEventListener("change", recarrega));
 
   function msg(texto, classe = "suave") { aviso.textContent = texto; aviso.className = classe; }
@@ -33,6 +38,29 @@ export function historico({ clientes, clienteId = null, podeEditar, aoMudar }) {
       .range(inicio, inicio + POR_PAGINA);  // uma linha a mais, só para saber se há mais páginas
     if (error) throw error;
     return data;
+  }
+
+  // Busca todos os pagamentos do filtro (1000 por vez, que é o limite do Supabase) e gera o arquivo.
+  async function exportar(gera) {
+    try {
+      msg("Gerando arquivo…");
+      const cid = clienteId ?? (selCliente.value ? Number(selCliente.value) : null);
+      const linhas = [];
+      for (let ini = 0; ; ini += 1000) {
+        let q = supabase.from("pagamento").select("data_pagamento, valor, cliente(nome)");
+        if (cid) q = q.eq("cliente_id", cid);
+        if (de.value) q = q.gte("data_pagamento", de.value);
+        if (ate.value) q = q.lte("data_pagamento", ate.value);
+        const { data, error } = await q.order("data_pagamento", { ascending: true }).order("id", { ascending: true }).range(ini, ini + 999);
+        if (error) throw error;
+        linhas.push(...data.map((p) => ({ data: p.data_pagamento, cliente: p.cliente?.nome ?? "", valor: Number(p.valor) })));
+        if (data.length < 1000) break;
+      }
+      if (!linhas.length) return msg("Nenhum pagamento nesse filtro para exportar.");
+      const quem = cid ? "-" + (clientes.find((c) => c.id === cid)?.nome ?? "cliente").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-") : "";
+      gera(linhas, `pagamentos${quem}-${de.value || linhas[0].data}-a-${ate.value || linhas[linhas.length - 1].data}`);
+      msg(`Arquivo gerado com ${linhas.length} pagamentos.`, "ok");
+    } catch (e) { msg("Erro ao exportar: " + e.message, "erro"); }
   }
 
   async function recarrega() {
@@ -57,9 +85,9 @@ export function historico({ clientes, clienteId = null, podeEditar, aoMudar }) {
         el("button", { type: "button", class: "secundario peq", onclick: edita }, "Editar"),
         el("button", { type: "button", class: "secundario peq perigo", onclick: pergunta }, "Excluir")) : null;
       item.replaceChildren(
-        el("span", { class: "hist-data" }, dataBR(p.data_pagamento)),
+        ...[el("span", { class: "hist-data" }, dataBR(p.data_pagamento)),
         el("span", { class: "hist-nome" }, p.cliente?.nome ?? ""),
-        el("span", { class: "hist-valor" }, reais(p.valor)), acoes);
+        el("span", { class: "hist-valor" }, reais(p.valor)), acoes].filter(Boolean));
     };
     const pergunta = () => {
       item.replaceChildren(
@@ -97,7 +125,7 @@ export function historico({ clientes, clienteId = null, podeEditar, aoMudar }) {
     return item;
   }
 
-  const elemento = el("div", {}, filtros, lista, aviso, mais);
+  const elemento = el("div", {}, filtros, exporta, lista, aviso, mais);
   recarrega();
   return { elemento, recarrega };
 }

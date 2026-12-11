@@ -22,6 +22,12 @@
         <a href="#clientes"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8.5" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.3M15.5 5.2a3.5 3.5 0 0 1 0 6.6"/></svg><span>Clientes</span></a>
         <a href="#sumidos"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="longo">Clientes sumidos</span><span class="curto">Sumidos</span></a>
         <a href="#esperados"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="longo">Pagamentos esperados</span><span class="curto">Esperados</span></a>
+        <a href="#lucro"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="longo">Calculadora de lucro</span><span class="curto">Lucro</span></a>
+      </nav>
+      <nav class="apoio" aria-label="Ajuda e contato">
+        <a href="#dados"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Dados e backup</a>
+        <a href="#sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.6M12 17.2h.01"/></svg>Como usar</a>
+        <a href="#equipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>Equipe</a>
       </nav>
       <div class="usuario" id="usuario"></div>
       <button id="sair" class="secundario">Sair</button>
@@ -29,6 +35,7 @@
     <div class="principal">
       <header class="pagina"><div class="titulo-linha"><h1 id="titulo"></h1><a id="info" class="info-btn" href="#metodo" hidden aria-label="Como funciona a previsão" title="Como funciona a previsão"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg></a></div><p id="subtitulo"></p></header>
       <main id="conteudo"></main>
+      <footer class="rodape"><span>Restaurante do Leão · Recebimentos</span><nav aria-label="Ajuda e contato"><a href="#lucro">Lucro</a><a href="#dados">Dados</a><a href="#sobre">Como usar</a><a href="#equipe">Equipe</a></nav></footer>
     </div>
   </div>
   <script type="module" src="js/main.js"></script>
