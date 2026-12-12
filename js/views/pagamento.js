@@ -27,7 +27,6 @@ export async function render(raiz) {
     </section>
     <section class="cartao">
       <h2>Pagamentos registrados</h2>
-      <p class="suave" id="dica-hist">Os mais recentes primeiro. Use os filtros para achar um pagamento e corrigir ou excluir.</p>
       <div id="hist"></div>
     </section>`;
 

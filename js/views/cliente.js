@@ -83,7 +83,7 @@ export async function render(raiz, nome, ctx) {
     const cab = el("div", { class: "ficha-topo" }, classe ? selo(classe) : null, tz, zap);
 
     topo.replaceChildren(cab, kpis, el("div", { class: "painel-grade" },
-      bloco("b-fmes", "Quanto pagou por mês", "Total dos pagamentos do cliente em cada mês da base.", gMes),
+      bloco("b-fmes", "Quanto pagou por mês", null, gMes),
       bloco("b-fdia", "Em que dia costuma pagar", `${DIAS[dMax][0].toUpperCase() + DIAS[dMax].slice(1)} é o dia em que mais pagou.`,
         listaBarras(porDia.map((v, k) => ({ rotulo: DIAS[k][0].toUpperCase() + DIAS[k].slice(1), valor: v, texto: reais(v), dica: `${nDia[k]} pagamentos` }))))));
   }
@@ -116,5 +116,5 @@ export async function render(raiz, nome, ctx) {
 
   raiz.append(voltar, topo,
     bloco("b-fdados", "Dados do cliente", null, form),
-    bloco("b-fhist", "Histórico de pagamentos", "Do mais recente para o mais antigo. Corrija ou exclua aqui se algo foi lançado errado.", hist.elemento));
+    bloco("b-fhist", "Histórico de pagamentos", null, hist.elemento));
 }

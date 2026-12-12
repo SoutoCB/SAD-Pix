@@ -1,6 +1,5 @@
 // Perfil de cada cliente a partir dos pagamentos (mesmas regras usadas na análise do projeto).
 export const NAO_IDENTIFICADO = "Não identificado";
-export const LIMITE_ATIPICO = 300;  // pagamento acima disso não entra em valores nem na série
 export const PISO_DIAS = 7;         // ausência menor que isso nunca conta como "sumido"
 export const MIN_DIAS_PAGOS = 3;    // histórico mínimo para ter um intervalo médio
 export const MULT_SUMIDO = 2;       // sumido = sem pagar há mais de 2x o intervalo médio
@@ -9,16 +8,16 @@ export const diaNum = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, 
 export const isoDeDia = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
 
 // Só considera pagamentos até a data de referência. Recência e intervalo usam todos os
-// pagamentos; valor total e ticket médio usam só os regulares (<= LIMITE_ATIPICO).
+// pagamentos, inclusive os de valor alto.
 export function perfilClientes(pagamentos, refISO) {
   const ref = diaNum(refISO);
   const por = new Map();
   for (const p of pagamentos) {
     if (p.cliente === NAO_IDENTIFICADO || p.data > refISO) continue;
-    if (!por.has(p.cliente)) por.set(p.cliente, { dias: new Set(), regDias: new Set(), regValor: 0 });
+    if (!por.has(p.cliente)) por.set(p.cliente, { dias: new Set(), valor: 0 });
     const c = por.get(p.cliente);
     c.dias.add(diaNum(p.data));
-    if (p.valor <= LIMITE_ATIPICO) { c.regDias.add(diaNum(p.data)); c.regValor += p.valor; }
+    c.valor += p.valor;
   }
   const perfis = [];
   for (const [cliente, c] of por) {
@@ -27,9 +26,9 @@ export function perfilClientes(pagamentos, refISO) {
     const intervaloMedio = (dias[dias.length - 1] - dias[0]) / (dias.length - 1);
     perfis.push({
       cliente,
-      valorTotal: c.regValor,
+      valorTotal: c.valor,
       diasPagos: dias.length,
-      ticketMedio: c.regValor / Math.max(c.regDias.size, 1),
+      ticketMedio: c.valor / dias.length,
       intervaloMedio,
       diasSemPagar: ref - dias[dias.length - 1],
       ultimoDia: dias[dias.length - 1],

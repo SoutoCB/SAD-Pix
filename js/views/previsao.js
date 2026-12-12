@@ -1,6 +1,6 @@
 import { carregaPagamentos } from "../lib/dados.js";
 import { serieDiaria, preve, backtest } from "../lib/holtwinters.js";
-import { diaNum, isoDeDia, LIMITE_ATIPICO } from "../lib/clientes.js";
+import { diaNum, isoDeDia } from "../lib/clientes.js";
 import { reais, dataBR } from "../lib/formato.js";
 import { el, tabela } from "../lib/dom.js";
 import { linhas, legenda } from "../lib/graficos.js";
@@ -12,7 +12,7 @@ const pct = (x) => (x * 100).toFixed(1).replace(".", ",") + "%";
 
 export async function render(raiz) {
   const pagamentos = await carregaPagamentos();
-  const { datas, valores, atipicos } = serieDiaria(pagamentos);
+  const { datas, valores } = serieDiaria(pagamentos);
   if (valores.length < 28) {
     raiz.append(el("p", { class: "suave" }, "São necessárias pelo menos 4 semanas de dados para prever."));
     return;
@@ -46,8 +46,7 @@ export async function render(raiz) {
   raiz.append(
     el("section", { class: "cartao" },
       el("h2", {}, "Previsão para a próxima semana"),
-      el("p", { class: "suave" }, `Os dados vão até ${dataBR(ultima)}; a previsão cobre os 7 dias seguintes. ` +
-        `Modelo: Holt-Winters aditivo com sazonalidade semanal.`),
+      el("p", { class: "suave" }, `Dados até ${dataBR(ultima)}.`),
       el("p", {}, "Total previsto: ", el("strong", {}, reais(soma(prev)))),
       legenda([{ nome: "Recebido", classe: "s1" }, { nome: "Previsão", classe: "s1", tracejado: true }]), grafico,
       tabela([{ t: "Dia" }, { t: "Data" }, { t: "Previsto", num: true }],
@@ -66,7 +65,5 @@ export async function render(raiz) {
              ? "O modelo erra menos que a média simples, com ganho modesto."
              : "Neste teste o modelo não superou a média simples.")]
         : el("p", { class: "suave" }, "Dados insuficientes para o teste (mínimo de 8 semanas)."),
-      el("p", { class: "nota" }, el("a", { href: "#metodo" }, "Entenda como o modelo funciona e veja o teste semana a semana")),
-      el("p", { class: "suave" }, `Pagamentos acima de ${reais(LIMITE_ATIPICO)} (${atipicos} na base) ficam fora da série, ` +
-        `por serem atípicos.`)));
+      el("p", { class: "nota" }, el("a", { href: "#metodo" }, "Entenda como o modelo funciona e veja o teste semana a semana"))));
 }

@@ -1,20 +1,18 @@
 // Holt-Winters aditivo (sem tendência), sazonalidade semanal, sobre o total diário recebido.
-import { diaNum, isoDeDia, LIMITE_ATIPICO } from "./clientes.js";
+import { diaNum, isoDeDia } from "./clientes.js";
 
 export const PERIODO = 7;
 
-// Série diária contínua (dias sem pagamento = 0), só com pagamentos regulares.
+// Série diária contínua (dias sem pagamento = 0), com todos os pagamentos.
 export function serieDiaria(pagamentos) {
-  const reg = pagamentos.filter((p) => p.valor <= LIMITE_ATIPICO);
-  if (!pagamentos.length) return { datas: [], valores: [], atipicos: 0 };
+  if (!pagamentos.length) return { datas: [], valores: [] };
   const dias = pagamentos.map((p) => diaNum(p.data));
   const ini = Math.min(...dias), fim = Math.max(...dias);
   const valores = Array(fim - ini + 1).fill(0);
-  for (const p of reg) valores[diaNum(p.data) - ini] += p.valor;
+  for (const p of pagamentos) valores[diaNum(p.data) - ini] += p.valor;
   return {
     datas: valores.map((_, i) => isoDeDia(ini + i)),
     valores,
-    atipicos: pagamentos.length - reg.length,
   };
 }
 

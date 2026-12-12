@@ -46,9 +46,9 @@ export async function render(raiz) {
       titulo: "Curva ABC: valor pago por cliente e percentual acumulado",
     });
     const bGrafico = bloco("b-pareto", "Poucos clientes, grande parte do valor",
-      `${nA} ${nA === 1 ? "cliente responde" : "clientes respondem"} por 80% do valor, ${pct(fracA, 0)} dos ${resumo.clientes} que pagaram${dias ? " no período" : ""}. Cada barra é um cliente, do maior para o menor; a linha é o percentual acumulado.`,
+      `${nA} ${nA === 1 ? "cliente responde" : "clientes respondem"} por 80% do valor, ${pct(fracA, 0)} dos ${resumo.clientes} que pagaram${dias ? " no período" : ""}.`,
       legenda([{ nome: "Classe A", classe: "cls-A" }, { nome: "Classe B", classe: "cls-B" }, { nome: "Classe C", classe: "cls-C" }, { nome: "% acumulado do valor", classe: "s2", tracejado: false }]),
-      g, el("p", { class: "nota" }, "Não inclui pagamentos sem identificação. As linhas pontilhadas marcam 80% e 95%."));
+      g, el("p", { class: "nota" }, "Não inclui pagamentos sem identificação."));
 
     const termo = busca.value.trim().toLowerCase();
     const visiveis = lista.map((c, i) => ({ ...c, pos: i + 1 })).filter((c) => !termo || c.cliente.toLowerCase().includes(termo));
@@ -72,7 +72,7 @@ export async function render(raiz) {
   periodo.addEventListener("change", () => { mostraTodos = false; desenha(); });
   busca.addEventListener("input", desenha);
   raiz.append(
-    el("div", { class: "filtro" }, el("label", {}, "Período", periodo), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)} · classes: A até ${LIMITES.A * 100}%, B até ${LIMITES.B * 100}%, C o restante · `), el("a", { href: "#dados" }, "Revisar nomes duplicados")),
+    el("div", { class: "filtro" }, el("label", {}, "Período", periodo), el("span", { class: "suave" }, `Dados até ${dataBR(ultima)} · `), el("a", { href: "#dados" }, "Revisar nomes duplicados")),
     corpo);
   desenha();
 }

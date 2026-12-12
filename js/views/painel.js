@@ -1,7 +1,6 @@
-import { carregaPagamentos, carregaJulgamentos, ultimaData } from "../lib/dados.js";
+import { carregaPagamentos, ultimaData } from "../lib/dados.js";
 import { serieDiaria, preve, alertaSemana } from "../lib/holtwinters.js";
 import { perfilClientes, ehSumido, esperadosNaSemana, diaNum, isoDeDia } from "../lib/clientes.js";
-import { montaMatriz, calculaPesos, pontua } from "../lib/ahp.js";
 import { mesesDisponiveis, resumoMes, totaisMensais, topClientes, mediaPorDiaSemana, blocosSemanais,
          acumuladoMes, faixasDeValor, composicaoMes, diasDoMes, mesAnterior } from "../lib/indicadores.js";
 import { barras, linhas, legenda, calendario, rosca, miniBarras, listaBarras } from "../lib/graficos.js";
@@ -97,7 +96,6 @@ export async function render(raiz) {
   const meses = mesesDisponiveis(pagamentos);
   const { datas, valores } = serieDiaria(pagamentos);
   const previsao = valores.length >= 28 ? preve(valores, 7) : null;
-  const pesos = calculaPesos(montaMatriz(await carregaJulgamentos())).pesos;
   const todasSemanas = blocosSemanais(datas, valores, Infinity);
   const estSem = { tam: 12, desloc: 0, passo: 4 };   // semanas mostradas; semanas voltadas no tempo
   const estCal = { tam: 6, desloc: 0, passo: 1 };    // meses mostrados; meses voltados no tempo
@@ -121,7 +119,7 @@ export async function render(raiz) {
   const desenha = () => {
     const mes = seletor.value, r = resumoMes(pagamentos, mes, ultima);
     const perfis = perfilClientes(pagamentos, r.ref);
-    const sumidos = pontua(perfis.filter(ehSumido), pesos);
+    const sumidos = perfis.filter(ehSumido).sort((a, b) => b.valorTotal - a.valorTotal);
     const esperados = esperadosNaSemana(perfis, r.ref);
     const comp = r.anterior ? abrev(r.anterior.mes) + "." : "";
     const periodo = r.dLim < r.diasNoMes ? `dias 1 a ${r.dLim}` : "mês completo";
@@ -148,7 +146,7 @@ export async function render(raiz) {
     legendaAgora.replaceChildren(el("span", { class: "item" }, el("i", { class: "ponto mes" }), "segue o mês escolhido"), el("span", { class: "item" }, el("i", { class: "ponto fixo" }), "sempre a partir do último dado"));
     const kpisAgora = el("div", { class: "kpis agora" },
       kpi({ rotulo: "Clientes sumidos", icon: "alerta", tom: "t-alerta", valor: String(sumidos.length), anima: { alvo: sumidos.length, formata: inteiro }, alerta: sumidos.length > 0,
-            nota: "Passaram do tempo normal sem pagar", link: { href: "#sumidos", texto: "Ver ranking" }, etiqueta: { tipo: "mes", texto: emRef, dica: "Calculado na data final do mês escolhido" } }),
+            nota: "Passaram do tempo normal sem pagar", link: { href: "#sumidos", texto: "Ver lista" }, etiqueta: { tipo: "mes", texto: emRef, dica: "Calculado na data final do mês escolhido" } }),
       kpi({ rotulo: "Pagamentos esperados", icon: "agenda", tom: "t-violeta", valor: String(esperados.length), anima: { alvo: esperados.length, formata: inteiro },
             nota: "Devem pagar nos 7 dias seguintes", link: { href: "#esperados", texto: "Ver lista" }, etiqueta: { tipo: "mes", texto: emRef, dica: "Calculado na data final do mês escolhido" } }),
       kpi({ rotulo: "Previsão da próxima semana", icon: "tendencia", tom: "t-azul", valor: previsao ? reais(soma(previsao)) : "—",
@@ -173,13 +171,13 @@ export async function render(raiz) {
         return i < N ? `${cab}\nRecebido: ${reais(rec[i])}\nMédia de 7 dias: ${reais(med[i])}` : `${cab}\nPrevisão: ${reais(previsao[i - N])}`;
       },
     });
-    const bDiario = bloco("b-diario", "Recebido por dia", "Os últimos dois meses e meio, com a tendência (média de 7 dias) e a previsão da próxima semana.",
+    const bDiario = bloco("b-diario", "Recebido por dia", null,
       legenda([{ nome: "Recebido por dia", classe: "s1" }, { nome: "Média de 7 dias", classe: "s2" }, ...(previsao ? [{ nome: "Previsão", classe: "s1", tracejado: true }] : [])]),
-      gDiario, el("p", { class: "nota" }, "Não inclui pagamentos acima de R$ 300, que são raros e distorcem a tendência."));
+      gDiario);
 
     // ----- quem contatar -----
     const lista = sumidos.slice(0, 4);
-    const bContatar = bloco("b-contatar", "Quem contatar primeiro", "Clientes sumidos com mais valor para o restaurante.",
+    const bContatar = bloco("b-contatar", "Sumidos de maior valor", null,
       lista.length
         ? el("ol", { class: "contatar" }, lista.map((c, i) => el("li", {}, el("a", { href: "#sumidos" },
             el("span", { class: `avatar ${CORES_AVATAR[i % 3]}` }, c.cliente.trim()[0].toUpperCase()),
@@ -187,7 +185,7 @@ export async function render(raiz) {
               el("span", { class: "det" }, `Pagava a cada ${virgula(c.intervaloMedio)} dias · ${reais(c.valorTotal)} no total`)),
             el("span", { class: "selo" }, `${c.diasSemPagar} dias`)))))
         : el("p", { class: "suave" }, "Nenhum cliente sumido nesta data."),
-      el("p", { class: "nota" }, el("a", { href: "#sumidos" }, "Ver ranking completo")));
+      el("p", { class: "nota" }, el("a", { href: "#sumidos" }, "Ver todos os sumidos")));
 
     // ----- acumulado do mês contra o mês anterior -----
     const diasMax = Math.max(r.diasNoMes, r.anterior ? diasDoMes(r.anterior.mes) : 0);
@@ -202,7 +200,7 @@ export async function render(raiz) {
       ],
       dica: (i) => `Dia ${i + 1}\n${abrev(mes)}: ${acAtual[i] != null ? reais(acAtual[i]) : "—"}` + (antes ? `\n${abrev(r.anterior.mes)}: ${antes[i] != null ? reais(antes[i]) : "—"}` : ""),
     });
-    const bAcum = bloco("b-acumulado", "Ritmo do mês", "Total acumulado dia a dia, contra o mês anterior.",
+    const bAcum = bloco("b-acumulado", "Ritmo do mês", null,
       legenda([{ nome: nomeMes(mes), classe: "s1" }, ...(antes ? [{ nome: nomeMes(r.anterior.mes), classe: "s2" }] : [])]), gAcum);
 
     // ----- calendário de calor (janela em meses, com navegação para o passado) -----
@@ -221,7 +219,7 @@ export async function render(raiz) {
       holderCal.replaceChildren(gCal);
       calendario(gCal, { dias: idx.map((i) => ({ data: datas[i], valor: valores[i] })), formatoValor: reais });
     };
-    const bCal = blocoJanela("b-calendario", "Calendário de recebimentos", "Cada quadrado é um dia; quanto mais escuro, mais entrou. Cada coluna é uma semana.", ctrlCal, holderCal);
+    const bCal = blocoJanela("b-calendario", "Calendário de recebimentos", null, ctrlCal, holderCal);
     desenhaCal();
 
     // ----- semana a semana (janela em semanas, com navegação para o passado) + previsão -----
@@ -246,7 +244,7 @@ export async function render(raiz) {
       const ult4 = fatia.slice(-4);
       holderSem.replaceChildren(gSem, comPrevisao && ult4.length ? el("p", { class: "nota" }, `Previsão de ${reais(soma(previsao))}; média das últimas ${ult4.length} semanas: ${reais(soma(ult4.map((b) => b.total)) / ult4.length)}.`) : null);
     };
-    const bSem = blocoJanela("b-semanal", "Semana a semana", "Total de cada período de 7 dias. A barra listrada é a previsão, que só aparece na janela mais recente.", ctrlSem, holderSem);
+    const bSem = blocoJanela("b-semanal", "Semana a semana", null, ctrlSem, holderSem);
     desenhaSem();
 
     // ----- rosca: de onde vem o valor -----
@@ -282,13 +280,13 @@ export async function render(raiz) {
     const gMes = el("div", { class: "grafico" });
     barras(gMes, { altura: 270, titulo: "Total recebido por mês", dados: mensais.map((m) => ({
       rotulo: abrev(m.mes), valor: m.total, tipo: m.mes === mes ? "destaque" : "", dica: `${nomeMesAno(m.mes)}\n${reais(m.total)} em ${m.n} pagamentos` })) });
-    const bMes = bloco("b-mensal", "Mês a mês", "O mês escolhido fica em destaque.", gMes);
+    const bMes = bloco("b-mensal", "Mês a mês", null, gMes);
 
     // ----- maiores clientes -----
     const top = topClientes(pagamentos, mes, r.dLim, 10);
     const lb = listaBarras(top.map((t) => ({ rotulo: t.cliente, valor: t.total, texto: reais(t.total), dica: t.cliente })));
     lb.classList.add("duas-col");
-    const bTop = bloco("b-top", `Maiores clientes de ${nomeMes(mes)}`, "Total pago no mês.", lb);
+    const bTop = bloco("b-top", `Maiores clientes de ${nomeMes(mes)}`, null, lb);
 
     const grade = el("div", { class: "painel-grade" }, bDiario, bContatar, bAcum, bCal, bSem, bRosca, bFaixas, bDia, bMes, bTop);
     boxMes.replaceChildren(kpisMes); boxAgora.replaceChildren(kpisAgora); boxGrade.replaceChildren(grade);

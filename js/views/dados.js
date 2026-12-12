@@ -50,7 +50,7 @@ export async function render(raiz) {
     const cartao = el("article", { class: "dup" + (par.forca === 1 ? " forte" : "") });
     const inicio = () => {
       corpo.replaceChildren(
-        el("p", { class: "suave" }, par.motivo + ". Marque o nome que deve ficar."),
+        el("p", { class: "suave" }, par.motivo + "."),
         el("div", { class: "dup-lados" }, lado(par.a, ea), lado(par.b, eb)),
         ...[editar ? el("div", { class: "hist-acoes" },
           el("button", { type: "button", class: "peq", onclick: confirma }, "Juntar os dois"),
@@ -121,10 +121,10 @@ export async function render(raiz) {
   atualizaBackup();
 
   raiz.append(aviso, el("div", { class: "painel-grade" },
-    bloco("Nomes duplicados", "Pagamentos do mesmo cliente com nomes diferentes atrapalham o ranking, a curva ABC e os sumidos. Revise os pares abaixo; juntar leva o histórico para o nome escolhido.", areaDup),
-    ...(!editar ? [] : [bloco("Backup", "Uma cópia dos dados para guardar fora do sistema (Drive, e-mail ou pen drive). Vale fazer ao fim de cada mês.", textoBackup,
+    bloco("Nomes duplicados", null, areaDup),
+    ...(!editar ? [] : [bloco("Backup", null, textoBackup,
       el("div", { class: "hist-acoes largo" },
         el("button", { type: "button", onclick: backupCompleto }, "Baixar backup completo (.json)"),
         el("button", { type: "button", class: "secundario", onclick: planilhaTudo }, "Planilha com todos os pagamentos (.xlsx)")),
-      el("p", { class: "nota" }, "O arquivo .json guarda clientes, pagamentos e lançamentos de lucro. Para voltar a usá-lo, é preciso importar pelo Supabase; a planilha serve para abrir no Excel."))])));
+      el("p", { class: "nota" }, "O .json guarda tudo (clientes, pagamentos e lançamentos); a planilha serve para abrir no Excel."))])));
 }

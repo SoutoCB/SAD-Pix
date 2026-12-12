@@ -125,12 +125,10 @@ export async function render(raiz) {
       el("div", { class: "lanc-item fixo" }, el("span", { class: "lanc-desc" }, "Pix registrado no sistema ", el("em", { class: "suave" }, "(automático)")), el("span", { class: "lanc-valor" }, reais(pixMes))),
       rec.map(linha));
     const bRec = el("section", { class: "bloco b-l6" }, el("h2", {}, "Receitas"),
-      el("p", { class: "sub" }, "O Pix vem sozinho dos pagamentos registrados. Informe o total mensal de cada outra forma de recebimento."),
       lista1, editar ? formAdd("receita", SUG_RECEITA) : null);
 
     const copiar = editar && !cus.length && lancs.some((l) => l.mes === proximo(mes, -1) && l.tipo === "custo");
     const bCus = el("section", { class: "bloco b-l6" }, el("h2", {}, "Custos"),
-      el("p", { class: "sub" }, "Tudo o que saiu para produzir e manter o restaurante neste mês."),
       el("div", { class: "lanc-lista" }, cus.length ? cus.map(linha) : el("p", { class: "suave" }, "Nenhum custo informado neste mês.")),
       copiar ? el("button", { type: "button", class: "secundario peq", onclick: async () => {
         const base = lancs.filter((l) => l.mes === proximo(mes, -1) && l.tipo === "custo").map((l) => ({ mes: mes + "-01", tipo: "custo", descricao: l.descricao, valor: l.valor }));
@@ -142,7 +140,6 @@ export async function render(raiz) {
 
     const peso = [...cus].sort((a, b) => b.valor - a.valor);
     const bPeso = el("section", { class: "bloco b-l12" }, el("h2", {}, "Para onde vai a receita"),
-      el("p", { class: "sub" }, "Cada custo como parte da receita do mês."),
       peso.length && receita > 0 ? el("div", { class: "lb-lista" }, peso.map((c, i) => {
         const p = c.valor / receita;
         return el("div", { class: "lb", style: `--k:${i}` }, el("span", { class: "nome", title: c.descricao }, c.descricao),
@@ -154,7 +151,6 @@ export async function render(raiz) {
       return { m, r, c, l: r - c };
     });
     const bHist = el("section", { class: "bloco b-l12" }, el("h2", {}, "Mês a mês"),
-      el("p", { class: "sub" }, "Meses em que você informou custos."),
       resumoMeses.length ? tabela([{ t: "Mês" }, { t: "Receita", num: true }, { t: "Custos", num: true }, { t: "Lucro", num: true }, { t: "Margem", num: true }],
         resumoMeses.map((x) => [el("a", { href: "#lucro", onclick: (e) => { e.preventDefault(); vai(x.m); scrollTo({ top: 0, behavior: "smooth" }); } }, nomeMes(x.m)),
           reais(x.r), reais(x.c), el("span", { class: x.l >= 0 ? "ok" : "erro" }, reais(x.l)), x.r > 0 ? pct(x.l / x.r) : "—"])) : el("p", { class: "suave" }, "Ainda não há meses com custos informados."));

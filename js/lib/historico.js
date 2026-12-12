@@ -21,7 +21,7 @@ export function historico({ clientes, clienteId = null, podeEditar, aoMudar }) {
     el("label", {}, "De", de), el("label", {}, "Até", ate),
     el("button", { type: "button", class: "secundario", onclick: () => { selCliente.value = ""; de.value = ""; ate.value = ""; recarrega(); } }, "Limpar"));
   const exporta = el("div", { class: "hist-exporta" },
-    el("span", { class: "suave" }, "Exportar o que está filtrado acima (sem datas, exporta tudo):"),
+    el("span", { class: "suave" }, "Exportar:"),
     el("button", { type: "button", class: "secundario peq", onclick: () => exportar(baixaPlanilha) }, "Planilha Excel (.xlsx)"),
     el("button", { type: "button", class: "secundario peq", onclick: () => exportar(baixaCsv) }, "CSV"));
   [selCliente, de, ate].forEach((c) => c.addEventListener("change", recarrega));

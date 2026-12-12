@@ -2,19 +2,18 @@ import { supabase, exigeLogin } from "./supabase.js";
 import { revela } from "./lib/animacao.js";
 
 const telas = {
-  painel:    { carrega: () => import("./views/painel.js"),    titulo: "Painel", sub: "O que entrou, o que vem por aí e quem pede atenção." },
-  pagamento: { carrega: () => import("./views/pagamento.js"), titulo: "Registrar pagamento", sub: "Anote um Pix recebido." },
-  previsao:  { carrega: () => import("./views/previsao.js"),  titulo: "Previsão semanal", sub: "Quanto deve entrar na próxima semana.", info: "#metodo" },
-  metodo:    { carrega: () => import("./views/metodo.js"),    titulo: "Como funciona a previsão", sub: "A ideia do Holt-Winters e o quanto ele acerta nos seus dados.", pai: "previsao" },
-  clientes:  { carrega: () => import("./views/clientes.js"),  titulo: "Clientes", sub: "Quem mais paga (curva ABC) e a ficha de cada cliente." },
+  painel:    { carrega: () => import("./views/painel.js"),    titulo: "Painel", sub: "" },
+  pagamento: { carrega: () => import("./views/pagamento.js"), titulo: "Registrar pagamento", sub: "" },
+  previsao:  { carrega: () => import("./views/previsao.js"),  titulo: "Previsão semanal", sub: "", info: "#metodo" },
+  metodo:    { carrega: () => import("./views/metodo.js"),    titulo: "Como funciona a previsão", sub: "", pai: "previsao" },
+  clientes:  { carrega: () => import("./views/clientes.js"),  titulo: "Clientes", sub: "" },
   cliente:   { carrega: () => import("./views/cliente.js"),   titulo: "Ficha do cliente", sub: "", pai: "clientes" },
-  sumidos:   { carrega: () => import("./views/sumidos.js"),   titulo: "Clientes sumidos", sub: "Quem contatar primeiro, ordenado pelo método AHP.", info: "#metodo-ahp" },
-  "metodo-ahp": { carrega: () => import("./views/metodo-ahp.js"), titulo: "Como funciona o ranking AHP", sub: "Como os critérios viram pesos e os pesos viram a ordem de contato.", pai: "sumidos" },
-  lucro:     { carrega: () => import("./views/lucro.js"),     titulo: "Calculadora de lucro", sub: "Receita de todas as fontes menos os custos, mês a mês." },
-  dados:     { carrega: () => import("./views/dados.js"),     titulo: "Dados: duplicados e backup", sub: "Junte nomes repetidos e guarde uma cópia dos dados." },
-  sobre:     { carrega: () => import("./views/sobre.js"),     titulo: "Como usar a ferramenta", sub: "Apresentação, o que cada tela responde e uma rotina de uso." },
-  equipe:    { carrega: () => import("./views/equipe.js"),    titulo: "Equipe de desenvolvimento", sub: "Quem construiu a ferramenta e como falar com a equipe." },
-  esperados: { carrega: () => import("./views/esperados.js"), titulo: "Pagamentos esperados", sub: "Clientes que costumam pagar nos próximos dias." },
+  sumidos:   { carrega: () => import("./views/sumidos.js"),   titulo: "Clientes sumidos", sub: "" },
+  lucro:     { carrega: () => import("./views/lucro.js"),     titulo: "Calculadora de lucro", sub: "" },
+  dados:     { carrega: () => import("./views/dados.js"),     titulo: "Dados: duplicados e backup", sub: "" },
+  sobre:     { carrega: () => import("./views/sobre.js"),     titulo: "Como usar a ferramenta", sub: "" },
+  equipe:    { carrega: () => import("./views/equipe.js"),    titulo: "Equipe de desenvolvimento", sub: "" },
+  esperados: { carrega: () => import("./views/esperados.js"), titulo: "Pagamentos esperados", sub: "" },
 };
 const conteudo = document.getElementById("conteudo");
 let versao = 0;

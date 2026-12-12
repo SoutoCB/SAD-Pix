@@ -1,6 +1,5 @@
 import { carregaPagamentos } from "../lib/dados.js";
 import { serieDiaria, modelo, detalheBacktest, resumoBacktest } from "../lib/holtwinters.js";
-import { LIMITE_ATIPICO } from "../lib/clientes.js";
 import { linhas, legenda, barrasDivergentes } from "../lib/graficos.js";
 import { reais, dataBR } from "../lib/formato.js";
 import { el, tabela } from "../lib/dom.js";
@@ -120,7 +119,7 @@ export async function render(raiz) {
       el("li", {}, el("strong", {}, "Olhe o total da semana, não cada dia. "), `O erro diário é alto; o semanal é de cerca de ${pct(r.erroHW)}.`),
       el("li", {}, el("strong", {}, "Leia como uma faixa. "), `Com esse erro, uma previsão de R$ 1.000 significa algo entre ${reais(1000 * (1 - r.erroHW))} e ${reais(1000 * (1 + r.erroHW))}.`),
       el("li", {}, el("strong", {}, "O ganho é modesto. "), `Hoje o modelo acerta ${Math.abs(ganho).toFixed(1).replace(".", ",")} ponto${Math.abs(ganho) >= 1.5 ? "s" : ""} percentual${Math.abs(ganho) >= 1.5 ? "is" : ""} a ${ganho >= 0 ? "mais" : "menos"} que a média simples. Com mais meses de dados o ritmo semanal fica mais bem definido e a previsão pode melhorar.`),
-      el("li", {}, el("strong", {}, "Pagamentos acima de R$ " + LIMITE_ATIPICO + " ficam de fora. "), "Eles são raros e distorceriam o nível."),
+      el("li", {}, el("strong", {}, "Pagamentos grandes entram na conta. "), "Uma encomenda fora do comum eleva o nível por alguns dias, e a previsão seguinte pode sair alta; ela não é prevista."),
       el("li", {}, el("strong", {}, "O aviso no painel usa este mesmo erro. "), `Quando a semana entra mais de ${pct(r.erroHW)} acima ou abaixo do previsto para ela, o painel avisa; dentro dessa faixa, é variação normal.`),
       el("li", {}, el("strong", {}, "O modelo não conhece o calendário. "), "Feriados, eventos e promoções não entram na conta; some a sua experiência à previsão.")));
 

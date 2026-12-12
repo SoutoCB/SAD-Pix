@@ -30,9 +30,8 @@ export async function render(raiz) {
   campoData.addEventListener("change", calcula);
   raiz.append(el("section", { class: "cartao" },
     el("h2", {}, "Pagamentos esperados na semana"),
-    el("label", {}, "Data de referência (padrão: último pagamento registrado)", campoData),
+    el("label", {}, "Data de referência", campoData),
     resumo, saida,
-    el("p", { class: "suave" }, "Regra: próximo pagamento esperado = último pagamento + intervalo médio do cliente. " +
-      "Clientes sumidos ficam de fora (estão na tela de clientes sumidos).")));
+    el("p", { class: "suave" }, "Clientes sumidos ficam de fora.")));
   calcula();
 }

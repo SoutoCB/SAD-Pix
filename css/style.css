@@ -560,3 +560,4 @@ body.modo-pdf .rodape { display:none !important; }
 .dup-lado:has(input:checked) { border-color:var(--brand); background:color-mix(in srgb, var(--brand) 7%, transparent); }
 .hist-acoes.largo { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
 @media (max-width:700px) { .lb-lista .lb { grid-template-columns:1fr auto; gap:4px 12px; } .lb-lista .lb .trilho { grid-column:1 / -1; order:3; } }
+.pagina p:empty { display:none; }
